@@ -672,6 +672,7 @@
         inputPts.value = rowData.points;
         inputPts.disabled = isPending;
         inputPts.readOnly = isLocked && !isPending;
+        inputPts.dataset.navGroup = `${examKey}-points`;
         if (!isLocked && !isPending) {
           inputPts.addEventListener('input', (e) => {
             const cur = getState();
@@ -712,6 +713,7 @@
           inputRate.value = isFixed ? FIXED_RATES[g] : rowData.rates[g];
           inputRate.disabled = isPending;
           inputRate.readOnly = (isFixed || isLocked) && !isPending;
+          inputRate.dataset.navGroup = `${examKey}-rates`;
           rateInputs.push(inputRate);
 
           if (!isFixed && !isLocked && !isPending) {
@@ -1922,36 +1924,64 @@
     closeExamImportModal();
   });
 
-  // Arrow key navigation for number inputs (prevents increment/decrement)
+  // Tab & Arrow key navigation for number inputs (strictly separated by data group)
   document.addEventListener('keydown', (e) => {
     const target = e.target;
     if (!(target instanceof HTMLInputElement) || target.type !== 'number') return;
+
+    const navGroup = target.dataset.navGroup;
+
+    // Tab key inside a data group (배점합 or A~E) stays strictly within that group
+    if (e.key === 'Tab' && navGroup) {
+      const groupInputs = Array.from(
+        document.querySelectorAll(`input[type="number"][data-nav-group="${navGroup}"]`)
+      ).filter((el) => el.offsetParent !== null && !el.disabled && !el.readOnly);
+
+      const curIdx = groupInputs.indexOf(target);
+      if (curIdx === -1 || groupInputs.length === 0) return;
+
+      e.preventDefault();
+      const delta = e.shiftKey ? -1 : 1;
+      const nextIdx = (curIdx + delta + groupInputs.length) % groupInputs.length;
+      const nextEl = groupInputs[nextIdx];
+      nextEl.focus();
+      nextEl.select();
+      return;
+    }
 
     const arrowKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
     if (!arrowKeys.includes(e.key)) return;
 
     e.preventDefault();
 
-    const editableInputs = Array.from(document.querySelectorAll('input[type="number"]')).filter(
+    const pool = navGroup
+      ? Array.from(document.querySelectorAll(`input[type="number"][data-nav-group="${navGroup}"]`))
+      : Array.from(document.querySelectorAll('input[type="number"]:not([data-nav-group])'));
+
+    const editableInputs = pool.filter(
       (el) => el.offsetParent !== null && !el.disabled && !el.readOnly
     );
     const curIdx = editableInputs.indexOf(target);
     if (curIdx === -1) return;
 
-    // Inside a table: ArrowUp / ArrowDown moves vertically by column when possible
+    // Inside a table: ArrowUp / ArrowDown moves vertically within the same navGroup column
     const td = target.closest('td');
     const tr = target.closest('tr');
     const table = target.closest('table.cut-table');
 
-    if (table && td && tr && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-      const colInputs = Array.from(tr.querySelectorAll('input[type="number"]'));
-      const colOffset = colInputs.indexOf(target);
+    if (table && td && tr && navGroup && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const rowGroupInputs = Array.from(
+        tr.querySelectorAll(`input[type="number"][data-nav-group="${navGroup}"]`)
+      );
+      const colOffset = rowGroupInputs.indexOf(target);
       const allRows = Array.from(table.querySelectorAll('tbody tr'));
       const rowIdx = allRows.indexOf(tr);
       const step = e.key === 'ArrowDown' ? 1 : -1;
 
       for (let r = rowIdx + step; r >= 0 && r < allRows.length; r += step) {
-        const candidateInputs = Array.from(allRows[r].querySelectorAll('input[type="number"]'));
+        const candidateInputs = Array.from(
+          allRows[r].querySelectorAll(`input[type="number"][data-nav-group="${navGroup}"]`)
+        );
         const candidate = candidateInputs[colOffset];
         if (candidate && candidate.offsetParent !== null && !candidate.disabled && !candidate.readOnly) {
           candidate.focus();
@@ -1959,6 +1989,7 @@
           return;
         }
       }
+      return;
     }
 
     const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
