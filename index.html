@@ -114,6 +114,7 @@
             <div class="header-right-controls">
               <button type="button" class="btn btn-sm btn-secondary" id="btn-load-exam1">불러오기</button>
               <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-exam1">초기화</button>
+              <button type="button" class="btn btn-sm btn-lock hidden" id="btn-lock-exam1">확정</button>
             </div>
           </div>
           <div id="exam1-table-container"></div>
@@ -126,17 +127,18 @@
               <div class="title-with-badge">
                 <h2>3. 2차 정기시험 분할점수 산출</h2>
                 <span class="mode-badge is-fixed" id="badge-exam2-mode">고정</span>
-                <span class="badge-muted hidden" id="badge-exam2-pending">미실시 · 1차 기준 적용중</span>
+                <span class="badge-muted hidden" id="badge-exam2-pending">1차와 동일 적용중</span>
               </div>
               <p class="card-desc">객관식·서술형(하·중·상)별 배점 합과 성취수준(A~E)별 예상 정답률(%)을 확인·입력하세요.</p>
             </div>
             <div class="header-right-controls">
               <label class="checkbox-label pending-check">
                 <input type="checkbox" id="chk-exam2-pending" />
-                <span>아직 실시하지 않음 (1차와 동일 적용)</span>
+                <span>1차와 동일</span>
               </label>
               <button type="button" class="btn btn-sm btn-secondary" id="btn-load-exam2">불러오기</button>
               <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-exam2">초기화</button>
+              <button type="button" class="btn btn-sm btn-lock hidden" id="btn-lock-exam2">확정</button>
             </div>
           </div>
           <div id="exam2-table-container"></div>
@@ -192,7 +194,7 @@
 
           <div class="result-footnote">
             <p>* 각 영역의 100점 환산 분할점수에 반영비율을 곱하여 합산한 값입니다.</p>
-            <p>* 2차 정기시험이 '미실시' 상태인 경우 1차 정기시험과 동일한 기준(옅은 회색)으로 실시간 반영됩니다.</p>
+            <p>* 2차 정기시험이 '1차와 동일' 상태인 경우 1차 정기시험과 동일한 기준(옅은 회색)으로 실시간 반영됩니다.</p>
           </div>
         </section>
       </aside>

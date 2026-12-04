@@ -49,6 +49,7 @@
       id: `perf-${index + 1}`,
       name: `수행평가 ${index + 1}`,
       mode, // 'fixed' | 'estimated' (기본값: 'fixed')
+      locked: false,
       ratio,
       maxScore,
       scores: computeFixedPerfScores(maxScore),
@@ -63,9 +64,11 @@
       roundingDigits: 1,
       exam1Enabled: true,
       exam1Mode: 'estimated', // 정기시험 기본값: 'estimated'
+      exam1Locked: false,
       exam1Ratio: 30,
       exam2Enabled: true,
       exam2Mode: 'estimated', // 정기시험 기본값: 'estimated'
+      exam2Locked: false,
       exam2Ratio: 30,
       exam2Pending: false,
       perfCount: 2,
@@ -261,12 +264,14 @@
   const elExam1Container = document.getElementById('exam1-table-container');
   const elBtnLoadExam1 = document.getElementById('btn-load-exam1');
   const elBtnResetExam1 = document.getElementById('btn-reset-exam1');
+  const elBtnLockExam1 = document.getElementById('btn-lock-exam1');
   const elBadgeExam1Mode = document.getElementById('badge-exam1-mode');
 
   const elSectionExam2 = document.getElementById('section-exam2');
   const elExam2Container = document.getElementById('exam2-table-container');
   const elBtnLoadExam2 = document.getElementById('btn-load-exam2');
   const elBtnResetExam2 = document.getElementById('btn-reset-exam2');
+  const elBtnLockExam2 = document.getElementById('btn-lock-exam2');
   const elBadgeExam2Mode = document.getElementById('badge-exam2-mode');
   const elChkExam2Pending = document.getElementById('chk-exam2-pending');
   const elBadgeExam2Pending = document.getElementById('badge-exam2-pending');
@@ -409,8 +414,10 @@
     const modeToggle = createModeToggle(mode, (newMode) => {
       if (isExam2) {
         state.exam2Mode = newMode;
+        if (newMode === 'fixed') state.exam2Locked = false;
       } else {
         state.exam1Mode = newMode;
+        if (newMode === 'fixed') state.exam1Locked = false;
       }
       saveState();
       renderConfig();
@@ -496,6 +503,7 @@
 
       const modeToggle = createModeToggle(perf.mode, (newMode) => {
         perf.mode = newMode;
+        if (newMode === 'fixed') perf.locked = false;
         perf.scores = computeFixedPerfScores(perf.maxScore);
         saveState();
         renderConfig();
@@ -590,16 +598,31 @@
     const data = isPending ? state.exam1 : state[examKey];
     const mode = isPending ? state.exam1Mode : (isExam2 ? state.exam2Mode : state.exam1Mode);
     const isFixed = mode === 'fixed';
+    const isLocked = !isPending && !isFixed && (isExam2 ? !!state.exam2Locked : !!state.exam1Locked);
 
     const modeBadge = isExam2 ? elBadgeExam2Mode : elBadgeExam1Mode;
     modeBadge.className = `mode-badge ${isFixed ? 'is-fixed' : 'is-est'}`;
-    modeBadge.textContent = isFixed ? '고정 (90/80/70/60/40 자동)' : '추정 (수정 가능)';
+    if (isFixed) {
+      modeBadge.textContent = '고정 (90/80/70/60/40 자동)';
+    } else if (isLocked) {
+      modeBadge.textContent = '추정 · 확정됨';
+    } else {
+      modeBadge.textContent = '추정';
+    }
+
+    const btnLoad = isExam2 ? elBtnLoadExam2 : elBtnLoadExam1;
+    const btnReset = isExam2 ? elBtnResetExam2 : elBtnResetExam1;
+    const btnLock = isExam2 ? elBtnLockExam2 : elBtnLockExam1;
+
+    btnLoad.disabled = isPending || isLocked;
+    btnReset.disabled = isPending || isLocked;
+    btnLock.classList.toggle('hidden', isPending || isFixed);
+    btnLock.classList.toggle('is-locked', isLocked);
+    btnLock.textContent = isLocked ? '확정됨' : '확정';
 
     if (isExam2) {
       elChkExam2Pending.checked = state.exam2Pending;
       elBadgeExam2Pending.classList.toggle('hidden', !isPending);
-      elBtnLoadExam2.disabled = isPending;
-      elBtnResetExam2.disabled = isPending;
       section.classList.toggle('exam-pending-state', isPending);
     }
 
@@ -648,18 +671,21 @@
         inputPts.step = '0.5';
         inputPts.value = rowData.points;
         inputPts.disabled = isPending;
-        inputPts.addEventListener('input', (e) => {
-          const cur = getState();
-          cur[examKey][typeKey][diffKey].points = Math.max(0, Number(e.target.value) || 0);
-          saveState();
-          updateExamSummaryCells(examKey);
-          syncExamConfigMaxDisplay(examKey);
-          if (examKey === 'exam1' && cur.exam2Enabled && cur.exam2Pending) {
-            renderExamTable('exam2');
-            syncExamConfigMaxDisplay('exam2');
-          }
-          renderResults();
-        });
+        inputPts.readOnly = isLocked && !isPending;
+        if (!isLocked && !isPending) {
+          inputPts.addEventListener('input', (e) => {
+            const cur = getState();
+            cur[examKey][typeKey][diffKey].points = Math.max(0, Number(e.target.value) || 0);
+            saveState();
+            updateExamSummaryCells(examKey);
+            syncExamConfigMaxDisplay(examKey);
+            if (examKey === 'exam1' && cur.exam2Enabled && cur.exam2Pending) {
+              renderExamTable('exam2');
+              syncExamConfigMaxDisplay('exam2');
+            }
+            renderResults();
+          });
+        }
         tdPoints.appendChild(inputPts);
         tr.appendChild(tdPoints);
 
@@ -685,10 +711,10 @@
           inputRate.step = '1';
           inputRate.value = isFixed ? FIXED_RATES[g] : rowData.rates[g];
           inputRate.disabled = isPending;
-          inputRate.readOnly = isFixed && !isPending;
+          inputRate.readOnly = (isFixed || isLocked) && !isPending;
           rateInputs.push(inputRate);
 
-          if (!isFixed && !isPending) {
+          if (!isFixed && !isLocked && !isPending) {
             inputRate.addEventListener('input', (e) => {
               const cur = getState();
               cur[examKey][typeKey][diffKey].rates[g] = clamp(Number(e.target.value) || 0, 0, 100);
@@ -771,6 +797,7 @@
     for (let i = 0; i < state.perfCount; i++) {
       const perf = state.performances[i];
       const isFixed = perf.mode === 'fixed';
+      const isLocked = !isFixed && !!perf.locked;
 
       const card = document.createElement('div');
       card.className = 'perf-card';
@@ -788,7 +815,13 @@
 
       const badge = document.createElement('span');
       badge.className = `mode-badge ${isFixed ? 'is-fixed' : 'is-est'}`;
-      badge.textContent = isFixed ? '고정 (자동 입력)' : '추정 (수정 가능)';
+      if (isFixed) {
+        badge.textContent = '고정 (자동 입력)';
+      } else if (isLocked) {
+        badge.textContent = '추정 · 확정됨';
+      } else {
+        badge.textContent = '추정';
+      }
 
       const metaSpan = document.createElement('span');
       metaSpan.style.fontSize = '12.5px';
@@ -800,18 +833,40 @@
       header.appendChild(titleWrap);
 
       if (!isFixed) {
+        const perfActions = document.createElement('div');
+        perfActions.className = 'header-right-controls';
+
         const btnResetPerf = document.createElement('button');
         btnResetPerf.type = 'button';
         btnResetPerf.className = 'btn btn-sm btn-secondary';
         btnResetPerf.textContent = '고정값으로 초기화';
+        btnResetPerf.disabled = isLocked;
         btnResetPerf.addEventListener('click', () => {
+          if (perf.locked) return;
           perf.scores = computeFixedPerfScores(perf.maxScore);
           saveState();
           renderPerformances();
           renderResults();
           showToast(`${perf.name} 값을 고정 기준으로 초기화했습니다.`);
         });
-        header.appendChild(btnResetPerf);
+
+        const btnLockPerf = document.createElement('button');
+        btnLockPerf.type = 'button';
+        btnLockPerf.className = `btn btn-sm btn-lock${isLocked ? ' is-locked' : ''}`;
+        btnLockPerf.textContent = isLocked ? '확정됨' : '확정';
+        btnLockPerf.addEventListener('click', () => {
+          perf.locked = !perf.locked;
+          saveState();
+          renderPerformances();
+          showToast(
+            perf.locked
+              ? `${perf.name} 추정 분할점수를 확정했습니다.`
+              : `${perf.name} 확정을 해제했습니다.`
+          );
+        });
+
+        perfActions.append(btnResetPerf, btnLockPerf);
+        header.appendChild(perfActions);
       }
 
       const gradesGrid = document.createElement('div');
@@ -843,7 +898,7 @@
         input.min = '0';
         input.max = String(perf.maxScore);
         input.step = '0.1';
-        input.readOnly = isFixed;
+        input.readOnly = isFixed || isLocked;
         input.value = isFixed
           ? roundTo((perf.maxScore * FIXED_RATES[g]) / 100, 2)
           : perf.scores[g];
@@ -857,7 +912,7 @@
         };
         updateSub(Number(input.value) || 0);
 
-        if (!isFixed) {
+        if (!isFixed && !isLocked) {
           input.addEventListener('input', (e) => {
             const val = clamp(Number(e.target.value) || 0, 0, perf.maxScore);
             perf.scores[g] = val;
@@ -1080,6 +1135,7 @@
 
   elBtnResetExam1.addEventListener('click', () => {
     const state = getState();
+    if (state.exam1Locked) return;
     state.exam1 = createDefaultExamData();
     saveState();
     renderExamTable('exam1');
@@ -1094,13 +1150,39 @@
 
   elBtnResetExam2.addEventListener('click', () => {
     const state = getState();
-    if (state.exam2Pending) return;
+    if (state.exam2Pending || state.exam2Locked) return;
     state.exam2 = createDefaultExamData();
     saveState();
     renderExamTable('exam2');
     syncExamConfigMaxDisplay('exam2');
     renderResults();
     showToast('2차 정기시험을 기본값으로 초기화했습니다.');
+  });
+
+  elBtnLockExam1.addEventListener('click', () => {
+    const state = getState();
+    if (state.exam1Mode !== 'estimated') return;
+    state.exam1Locked = !state.exam1Locked;
+    saveState();
+    renderExamTable('exam1');
+    showToast(
+      state.exam1Locked
+        ? '1차 정기시험 추정 분할점수를 확정했습니다.'
+        : '1차 정기시험 확정을 해제했습니다.'
+    );
+  });
+
+  elBtnLockExam2.addEventListener('click', () => {
+    const state = getState();
+    if (state.exam2Pending || state.exam2Mode !== 'estimated') return;
+    state.exam2Locked = !state.exam2Locked;
+    saveState();
+    renderExamTable('exam2');
+    showToast(
+      state.exam2Locked
+        ? '2차 정기시험 추정 분할점수를 확정했습니다.'
+        : '2차 정기시험 확정을 해제했습니다.'
+    );
   });
 
   elChkExam2Pending.addEventListener('change', (e) => {
