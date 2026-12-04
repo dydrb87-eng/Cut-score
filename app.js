@@ -796,19 +796,44 @@
     }
 
     elPerfInputsContainer.innerHTML = '';
+
+    const tableScroll = document.createElement('div');
+    tableScroll.className = 'table-scroll';
+
+    const table = document.createElement('table');
+    table.className = 'cut-table perf-table';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+
+    const thInfo = document.createElement('th');
+    thInfo.className = 'perf-col-info';
+    thInfo.textContent = '수행평가';
+    headRow.appendChild(thInfo);
+
+    GRADES.forEach((g) => {
+      const th = document.createElement('th');
+      th.innerHTML = `${g}<span class="unit-hint">(${FIXED_RATES[g]}% 기준)</span>`;
+      headRow.appendChild(th);
+    });
+
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+
     for (let i = 0; i < state.perfCount; i++) {
       const perf = state.performances[i];
       const isFixed = perf.mode === 'fixed';
       const isLocked = !isFixed && !!perf.locked;
 
-      const card = document.createElement('div');
-      card.className = 'perf-card';
+      const tr = document.createElement('tr');
 
-      const header = document.createElement('div');
-      header.className = 'perf-card-header';
+      const infoTd = document.createElement('td');
+      infoTd.className = 'perf-info-cell';
 
       const titleWrap = document.createElement('div');
-      titleWrap.className = 'perf-card-title';
+      titleWrap.className = 'perf-row-title';
 
       const titleSpan = document.createElement('span');
       titleSpan.textContent = perf.name;
@@ -825,18 +850,17 @@
         badge.textContent = '추정';
       }
 
-      const metaSpan = document.createElement('span');
-      metaSpan.style.fontSize = '12.5px';
-      metaSpan.style.color = '#64748b';
-      metaSpan.style.fontWeight = '500';
-      metaSpan.textContent = `만점 ${perf.maxScore}점 · 반영비율 ${perf.ratio}%`;
+      titleWrap.append(titleSpan, badge);
+      infoTd.appendChild(titleWrap);
 
-      titleWrap.append(titleSpan, badge, metaSpan);
-      header.appendChild(titleWrap);
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'perf-row-meta';
+      metaDiv.textContent = `만점 ${perf.maxScore}점 · 반영비율 ${perf.ratio}%`;
+      infoTd.appendChild(metaDiv);
 
       if (!isFixed) {
         const perfActions = document.createElement('div');
-        perfActions.className = 'header-right-controls';
+        perfActions.className = 'perf-row-actions';
 
         const btnResetPerf = document.createElement('button');
         btnResetPerf.type = 'button';
@@ -868,11 +892,10 @@
         });
 
         perfActions.append(btnResetPerf, btnLockPerf);
-        header.appendChild(perfActions);
+        infoTd.appendChild(perfActions);
       }
 
-      const gradesGrid = document.createElement('div');
-      gradesGrid.className = 'perf-grades-grid';
+      tr.appendChild(infoTd);
 
       const perfInputs = [];
       const updatePerfGapWarnings = () => {
@@ -889,17 +912,15 @@
       };
 
       GRADES.forEach((g) => {
-        const box = document.createElement('div');
-        box.className = 'perf-grade-box';
-
-        const lbl = document.createElement('label');
-        lbl.textContent = `${g} (${FIXED_RATES[g]}% 기준)`;
+        const td = document.createElement('td');
+        td.className = 'perf-grade-cell';
 
         const input = document.createElement('input');
         input.type = 'number';
         input.min = '0';
         input.max = String(perf.maxScore);
         input.step = '0.1';
+        input.dataset.navGroup = 'perf';
         input.readOnly = isFixed || isLocked;
         input.value = isFixed
           ? roundTo((perf.maxScore * FIXED_RATES[g]) / 100, 2)
@@ -925,15 +946,17 @@
           });
         }
 
-        box.append(lbl, input, sub);
-        gradesGrid.appendChild(box);
+        td.append(input, sub);
+        tr.appendChild(td);
       });
 
       updatePerfGapWarnings();
-
-      card.append(header, gradesGrid);
-      elPerfInputsContainer.appendChild(card);
+      tbody.appendChild(tr);
     }
+
+    table.appendChild(tbody);
+    tableScroll.appendChild(table);
+    elPerfInputsContainer.appendChild(tableScroll);
   }
 
   // Render Final Semester Results

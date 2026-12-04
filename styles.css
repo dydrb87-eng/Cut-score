@@ -796,6 +796,63 @@ select:focus {
   text-align: center;
 }
 
+/* Shared Performance Table */
+.perf-table th.perf-col-info {
+  width: 210px;
+  min-width: 190px;
+  text-align: left;
+  border-right: 2px solid #64748b;
+}
+
+.perf-table td.perf-info-cell {
+  text-align: left;
+  vertical-align: middle;
+  background: #f8fafc;
+  border-right: 2px solid #64748b;
+  padding: 10px 12px;
+}
+
+.perf-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.perf-row-meta {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 3px;
+}
+
+.perf-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.perf-table td.perf-grade-cell {
+  vertical-align: top;
+  padding: 8px 6px;
+}
+
+.perf-table td.perf-grade-cell input[type="number"] {
+  text-align: center;
+  font-weight: 600;
+}
+
+.perf-table td.perf-grade-cell .scaled-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--text-light);
+  text-align: center;
+  margin-top: 4px;
+}
+
 /* Result Column */
 .sticky-card {
   position: sticky;
