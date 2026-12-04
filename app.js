@@ -273,7 +273,6 @@
   const elBtnResetExam2 = document.getElementById('btn-reset-exam2');
   const elBtnLockExam2 = document.getElementById('btn-lock-exam2');
   const elBadgeExam2Mode = document.getElementById('badge-exam2-mode');
-  const elChkExam2Pending = document.getElementById('chk-exam2-pending');
   const elBadgeExam2Pending = document.getElementById('badge-exam2-pending');
 
   const elSectionPerf = document.getElementById('section-perf');
@@ -621,7 +620,6 @@
     btnLock.textContent = isLocked ? '확정됨' : '확정';
 
     if (isExam2) {
-      elChkExam2Pending.disabled = isLocked;
       elBadgeExam2Pending.classList.toggle('hidden', !isPending);
       section.classList.toggle('exam-pending-state', isPending);
     }
@@ -1208,20 +1206,6 @@
         ? '2차 정기시험 추정 분할점수를 확정했습니다.'
         : '2차 정기시험 확정을 해제했습니다.'
     );
-  });
-
-  elChkExam2Pending.addEventListener('click', () => {
-    const state = getState();
-    if (state.exam2Locked) return;
-    state.exam2Pending = false;
-    state.exam2 = JSON.parse(JSON.stringify(state.exam1));
-    state.exam2Mode = state.exam1Mode;
-    saveState();
-    renderConfig();
-    renderExamTable('exam2');
-    syncExamConfigMaxDisplay('exam2');
-    renderResults();
-    showToast('1차 정기시험에 입력된 값을 불러왔습니다.');
   });
 
   document.getElementById('btn-reset-all').addEventListener('click', () => {
