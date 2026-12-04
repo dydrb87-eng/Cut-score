@@ -2,7 +2,7 @@
 
 고등학교 성취평가제(A~E)에서 **1·2차 정기시험**과 **수행평가(고정/추정)**를 반영해 **학기말 분할점수**를 실시간으로 산출하는 단독 실행형 웹앱입니다.
 
-🔗 **웹앱 바로가기**: https://dydrb87-eng.github.io/Cut-score/
+🔗 **웹앱 바로가기**: https://dydrb87-eng.github.io/chedule-calc/
 
 ---
 
