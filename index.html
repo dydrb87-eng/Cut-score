@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>고등학교 분할점수 산출 시스템</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-title-group">
+        <span class="badge-pill">성취평가제 · 단독 산출용</span>
+        <h1>고등학교 분할점수 산출 시스템</h1>
+        <p class="subtitle">1·2차 정기시험 난이도별 배점 및 수행평가(고정/추정)를 반영해 학기말 분할점수를 실시간 산출합니다.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-export-excel" class="btn btn-primary">엑셀 다운로드</button>
+        <button type="button" id="btn-import-excel" class="btn btn-secondary btn-import-drop">
+          <span>불러오기</span>
+          <span class="btn-sub">(드래그 가능)</span>
+        </button>
+        <input type="file" id="input-import-excel" accept=".xlsx,.xls" class="hidden" />
+        <button type="button" id="btn-reset-all" class="btn btn-danger-outline">전체 초기화</button>
+      </div>
+    </header>
+
+    <!-- 과목별 탭 바 -->
+    <nav class="tabs-bar" aria-label="과목 탭">
+      <div id="subject-tabs" class="subject-tabs"></div>
+      <button type="button" id="btn-add-tab" class="btn btn-sm btn-secondary tab-add-btn">+새 탭 추가</button>
+    </nav>
+
+    <main class="main-grid">
+      <!-- 좌측/상단: 설정 + 입력 영역 -->
+      <div class="workspace-column">
+        <!-- 1. 기본 평가 설정 -->
+        <section class="card" id="section-config">
+          <div class="card-header">
+            <div>
+              <h2>1. 평가 구성 및 반영비율 설정</h2>
+              <p class="card-desc">실시하는 정기시험과 수행평가 개수, 각 수행평가의 고정/추정 여부를 선택하세요.</p>
+            </div>
+            <div class="ratio-status" id="ratio-status">반영비율 합계: <strong>100%</strong></div>
+          </div>
+
+          <div class="config-grid config-grid-3">
+            <div class="config-field">
+              <label for="school-year">학년도</label>
+              <input type="text" id="school-year" placeholder="예: 2026학년도" />
+            </div>
+            <div class="config-field">
+              <label for="subject-name">과목명</label>
+              <input type="text" id="subject-name" placeholder="예: 공통수학1, 통합사회" />
+            </div>
+            <div class="config-field">
+              <label for="rounding-mode">최종 소수점 처리</label>
+              <select id="rounding-mode">
+                <option value="1">소수 첫째 자리 반올림 (예: 84.5)</option>
+                <option value="2">소수 둘째 자리 반올림 (예: 84.52)</option>
+                <option value="0">정수 반올림 (예: 85)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="exam-toggles">
+            <!-- 1차 정기시험 체크 -->
+            <div class="toggle-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-exam1" checked />
+                <span class="toggle-title">1차 정기시험</span>
+              </label>
+            </div>
+
+            <!-- 2차 정기시험 체크 -->
+            <div class="toggle-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="chk-exam2" checked />
+                <span class="toggle-title">2차 정기시험</span>
+              </label>
+            </div>
+
+            <!-- 수행평가 개수 -->
+            <div class="toggle-row">
+              <label for="perf-count" class="toggle-title-label">수행평가 개수</label>
+              <div class="inline-input-group">
+                <select id="perf-count">
+                  <option value="0">0개</option>
+                  <option value="1">1개</option>
+                  <option value="2" selected>2개</option>
+                  <option value="3">3개</option>
+                  <option value="4">4개</option>
+                  <option value="5">5개</option>
+                  <option value="6">6개</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1차, 2차 정기시험 및 수행평가별 고정/추정 · 만점 · 비율 설정 리스트 -->
+          <div id="assessment-config-list" class="perf-config-list"></div>
+        </section>
+
+        <!-- 2. 1차 정기시험 입력 -->
+        <section class="card" id="section-exam1">
+          <div class="card-header">
+            <div>
+              <div class="title-with-badge">
+                <h2>2. 1차 정기시험 분할점수 산출</h2>
+                <span class="mode-badge is-fixed" id="badge-exam1-mode">고정</span>
+              </div>
+              <p class="card-desc">객관식·서술형(하·중·상)별 배점 합과 성취수준(A~E)별 예상 정답률(%)을 확인·입력하세요.</p>
+            </div>
+            <div class="header-right-controls">
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-load-exam1">불러오기</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-exam1">초기화</button>
+            </div>
+          </div>
+          <div id="exam1-table-container"></div>
+        </section>
+
+        <!-- 3. 2차 정기시험 입력 -->
+        <section class="card" id="section-exam2">
+          <div class="card-header">
+            <div>
+              <div class="title-with-badge">
+                <h2>3. 2차 정기시험 분할점수 산출</h2>
+                <span class="mode-badge is-fixed" id="badge-exam2-mode">고정</span>
+                <span class="badge-muted hidden" id="badge-exam2-pending">미실시 · 1차 기준 적용중</span>
+              </div>
+              <p class="card-desc">객관식·서술형(하·중·상)별 배점 합과 성취수준(A~E)별 예상 정답률(%)을 확인·입력하세요.</p>
+            </div>
+            <div class="header-right-controls">
+              <label class="checkbox-label pending-check">
+                <input type="checkbox" id="chk-exam2-pending" />
+                <span>아직 실시하지 않음 (1차와 동일 적용)</span>
+              </label>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-load-exam2">불러오기</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-exam2">초기화</button>
+            </div>
+          </div>
+          <div id="exam2-table-container"></div>
+        </section>
+
+        <!-- 4. 수행평가 입력 -->
+        <section class="card" id="section-perf">
+          <div class="card-header">
+            <div>
+              <h2>4. 수행평가 분할점수 입력</h2>
+              <p class="card-desc">고정은 자동 입력되며, 추정은 고정값을 기본으로 필요에 맞게 수정할 수 있습니다.</p>
+            </div>
+          </div>
+          <div id="perf-inputs-container" class="perf-cards-container"></div>
+        </section>
+      </div>
+
+      <!-- 우측/하단: 최종 학기말 실시간 결과 -->
+      <aside class="result-column">
+        <section class="card result-card sticky-card">
+          <div class="card-header result-header">
+            <div>
+              <span class="result-tag">실시간 계산</span>
+              <h2>최종 학기말 분할점수</h2>
+            </div>
+          </div>
+
+          <div id="validation-alerts" class="alerts-box"></div>
+
+          <!-- 최종 A B C D E 카드 -->
+          <div class="final-grades-grid" id="final-grades-grid"></div>
+
+          <!-- 평가 요소별 반영 내역 -->
+          <div class="breakdown-section">
+            <h3>평가 영역별 산출 내역 (100점 환산)</h3>
+            <div class="table-scroll">
+              <table class="breakdown-table" id="breakdown-table">
+                <thead>
+                  <tr>
+                    <th>영역</th>
+                    <th>비율</th>
+                    <th>A</th>
+                    <th>B</th>
+                    <th>C</th>
+                    <th>D</th>
+                    <th>E</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdown-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="result-footnote">
+            <p>* 각 영역의 100점 환산 분할점수에 반영비율을 곱하여 합산한 값입니다.</p>
+            <p>* 2차 정기시험이 '미실시' 상태인 경우 1차 정기시험과 동일한 기준(옅은 회색)으로 실시간 반영됩니다.</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 다른 탭/정기시험 값 불러오기 모달 -->
+  <div id="exam-import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exam-import-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="exam-import-modal-title">정기시험 값 불러오기</h3>
+          <p class="modal-desc">같은 탭의 다른 정기시험이나 다른 과목 탭에 입력된 점수를 선택해 불러옵니다.</p>
+        </div>
+        <button type="button" id="btn-close-exam-modal" class="modal-close-btn" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body-split">
+        <div class="import-source-list" id="exam-import-list"></div>
+        <div class="import-preview-pane" id="exam-import-preview"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-exam-modal" class="btn btn-secondary">취소</button>
+        <button type="button" id="btn-apply-exam-modal" class="btn btn-primary" disabled>선택한 값 불러오기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
