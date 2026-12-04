@@ -621,7 +621,7 @@
     btnLock.textContent = isLocked ? '확정됨' : '확정';
 
     if (isExam2) {
-      elChkExam2Pending.checked = state.exam2Pending;
+      elChkExam2Pending.disabled = isLocked;
       elBadgeExam2Pending.classList.toggle('hidden', !isPending);
       section.classList.toggle('exam-pending-state', isPending);
     }
@@ -1210,13 +1210,18 @@
     );
   });
 
-  elChkExam2Pending.addEventListener('change', (e) => {
+  elChkExam2Pending.addEventListener('click', () => {
     const state = getState();
-    state.exam2Pending = e.target.checked;
+    if (state.exam2Locked) return;
+    state.exam2Pending = false;
+    state.exam2 = JSON.parse(JSON.stringify(state.exam1));
+    state.exam2Mode = state.exam1Mode;
     saveState();
+    renderConfig();
     renderExamTable('exam2');
     syncExamConfigMaxDisplay('exam2');
     renderResults();
+    showToast('1차 정기시험에 입력된 값을 불러왔습니다.');
   });
 
   document.getElementById('btn-reset-all').addEventListener('click', () => {
